@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<!-- Google tag (gtag.js), as on tek2dayholdings.com -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q5K3L2093W"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-Q5K3L2093W');</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taalas</title>
+<meta name="description" content="How one word of AI output gets made on NVIDIA&#x27;s H200 versus Taalas&#x27;s HC1, the chip AMD just bought, in six steps.">
+<link rel="canonical" href="https://tek2dayholdings.com/research/taalas/">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TEK2day">
+<meta property="og:url" content="https://tek2dayholdings.com/research/taalas/">
+<meta property="og:title" content="A GPU fetches the model. Taalas is the model.">
+<meta property="og:description" content="How one word of AI output gets made on NVIDIA&#x27;s H200 versus Taalas&#x27;s HC1, the chip AMD just bought, in six steps.">
+<meta property="og:image" content="https://tek2dayholdings.com/android-chrome-512x512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="A GPU fetches the model. Taalas is the model.">
+<meta name="twitter:description" content="How one word of AI output gets made on NVIDIA&#x27;s H200 versus Taalas&#x27;s HC1, the chip AMD just bought, in six steps.">
+<meta name="twitter:image" content="https://tek2dayholdings.com/android-chrome-512x512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9ebef);--mute:light-dark(#596070,#9ba2ae);--line:light-dark(#e1e4e9,#262b34);--soft:light-dark(#f4f6f9,#151a21);--red:light-dark(#c1121f,#ff5c66);--blue:light-dark(#0b4f8a,#62aef0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2{font-weight:600;line-height:1.08;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-block:36px 18px}
+header h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+header p{max-width:68ch;margin:14px 0 0;color:var(--mute);font-size:17px}
+</style>
+<header class="wrap">
+  <h1>A GPU fetches the model. Taalas is the model.</h1>
+  <p>How one word of AI output gets made on NVIDIA's H200 versus Taalas's HC1, the chip AMD just bought, in six steps. Use the arrows or the numbers; drag the model to turn it.</p>
+</header>
+
+<style>
+#fig{margin:0;background:var(--bg)}
+#band{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px 36px;align-items:start;padding:20px 0 14px;border-top:2px solid var(--ink)}
+#band.solo{grid-template-columns:minmax(0,1fr)}
+#band.solo #sx{display:none}
+#sn{font-size:14px;font-weight:700;color:var(--red)}
+#st{font-size:clamp(24px,2.7vw,34px);font-weight:600;line-height:1.1;margin:4px 0 8px}
+#sd{margin:0;max-width:64ch}
+#sx{background:var(--soft);border-radius:10px;padding:16px 18px;font-size:15.5px;line-height:1.45}
+#sx b{display:block;margin-bottom:6px}
+.eq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0}
+.eq span:nth-child(odd){font-weight:700;text-align:right;white-space:nowrap}
+.eq .hi{color:var(--blue)}
+.race div{margin:10px 0 0}
+.race i{display:block;height:14px;border-radius:7px;margin-top:4px;min-width:4px;font-style:normal}
+#stage{position:relative;aspect-ratio:16/9;container-type:inline-size;cursor:grab;touch-action:pan-y}
+#stage:active{cursor:grabbing}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#ov .g{stroke:var(--blue);fill:var(--blue)}#ov .t{stroke:var(--red);fill:var(--red)}
+.ttl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);text-align:center;line-height:1.2;pointer-events:none;white-space:nowrap}
+.ttl span{display:block;font-size:max(12px,1.05cqw);color:var(--mute)}
+.ttl b{display:block;font-size:max(17px,2cqw);font-weight:700}
+.ttl i{display:block;font-style:normal;font-weight:600;font-size:max(13px,1.2cqw);margin-top:.15em}
+.ttl.g i{color:var(--blue)}
+.ttl.t i{color:var(--red)}
+#stage[data-v=gpu] .ttl.t,#stage[data-v=hc] .ttl.g{display:none}
+.fl{position:absolute;transform:translate(-50%,-50%);background:var(--bg);border:1.5px solid;border-radius:7px;padding:.35em .7em;font-size:max(12.5px,1.2cqw);font-weight:600;line-height:1.25;max-width:max(170px,19cqw);pointer-events:none;text-align:center}
+.fl.g{border-color:var(--blue);color:var(--blue)}.fl.t{border-color:var(--red);color:var(--red)}
+figcaption{font-size:13px;color:var(--mute);padding:8px 0 0}
+#fig.narrow #stage{aspect-ratio:4/3}
+#fig.narrow #band{grid-template-columns:minmax(0,1fr)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.bar button{font:600 15px Literata,serif;min-height:44px;min-width:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.bar button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bar .sp{flex:1}
+</style>
+<section class="wrap">
+  <figure id="fig">
+    <div id="band"><div><div id="sn"></div><h2 id="st"></h2><p id="sd"></p></div><div id="sx"></div></div>
+    <div id="stage" data-v="both" aria-label="3D model: NVIDIA H200 package and Taalas HC1 chip">
+      <canvas id="cv"></canvas>
+      <svg id="ov"></svg>
+      <div class="ttl g"><span>Traditional GPU</span><b>NVIDIA H200</b><i>~230 tokens/s per user</i></div>
+      <div class="ttl t"><span>Model-specific silicon</span><b>Taalas HC1 · now AMD</b><i>~17,000 tokens/s per user</i></div>
+      <div id="fls"></div>
+    </div>
+    <figcaption>Model: Llama 3.1 8B. Speeds are Taalas's launch figures. Illustrative: dies drawn to scale with each other, heights exaggerated.</figcaption>
+  </figure>
+  <div class="bar" id="ctl"><button id="prev" type="button" aria-label="Previous step">←</button><span id="dots"></span><button id="next" type="button" aria-label="Next step">→</button><span class="sp"></span><button id="play" type="button">Pause motion</button></div>
+</section>
+
+<style>
+#cmp{padding-block:56px 8px}
+#cmp h2,#deal h2{font-size:clamp(26px,3.2vw,38px);max-width:26ch}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:18px 0 8px}
+.hero strong{font-size:clamp(56px,9vw,104px);line-height:1;color:var(--red);font-weight:700}
+.hero span{max-width:40ch;color:var(--mute)}
+.rows{margin-top:22px;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1.5fr);gap:14px 22px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.row.head{font-size:14px;color:var(--mute);padding:10px 0}
+.row.head .g{color:var(--blue);font-weight:700}.row.head .t{color:var(--red);font-weight:700}
+.k{font-weight:600}
+.v{font-size:16px}
+.track{height:10px;background:var(--soft);border-radius:5px;margin-top:6px;overflow:hidden}
+.fill{height:100%;border-radius:5px;min-width:3px}
+.g .fill{background:var(--blue)}.t .fill{background:var(--red)}
+.note{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .k{grid-column:1/-1}.row.head .k{display:none}}
+</style>
+<section id="cmp" class="wrap">
+  <div id="score">
+    <h2>Same-size die, fewer transistors, about a third of the power, ~74× the speed on one model</h2>
+    <div class="hero"><strong>~74×</strong><span>more tokens per second per user on Llama 3.1 8B: about 17,000 on HC1 versus about 230 on an H200, by Taalas's count.</span></div>
+    <div class="rows" id="rows"></div>
+  </div>
+</section>
+
+<style>
+#deal{padding-block:48px 12px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;margin:22px 0 0;padding:0;list-style:none;border-top:2px solid var(--ink)}
+.steps li{padding:14px 18px 14px 0;border-bottom:1px solid var(--line)}
+.steps time{display:block;font-weight:700;color:var(--red)}
+#deal p{max-width:70ch}
+</style>
+<section id="deal" class="wrap">
+  <h2>AMD bought the idea of building hardware around one model</h2>
+  <ol class="steps">
+    <li><time>2023</time>Ljubisa Bajic, former Tenstorrent CEO and AMD alumnus, founds Taalas in Toronto.</li>
+    <li><time>Feb 21, 2026</time>HC1 unveiled: Llama 3.1 8B hardwired into a TSMC N6 chip.</li>
+    <li><time>Aug 6, 2026</time>AMD agrees to acquire Taalas. Terms undisclosed; Taalas had raised about $219M.</li>
+    <li><time>Nov 17, 2026</time>Deal closes. AMD plans to pair Taalas silicon with Instinct GPUs rather than replace them.</li>
+  </ol>
+  <p>The trade is flexibility for efficiency. A GPU loads whatever model software hands it. A hardcore-model chip runs only the model it was built with, can be adapted with LoRA fine-tunes and context settings, and needs a new chip, roughly two months of turnaround by Taalas's estimate, for a new model.</p>
+</section>
+
+<style>
+footer{padding-block:28px 48px;font-size:14px;color:var(--mute)}
+footer ul{padding-left:18px;margin:8px 0 0}
+</style>
+<footer class="wrap">
+  <b>Sources</b>
+  <ul>
+    <li><a href="https://www.nvidia.com/en-us/data-center/h200/">NVIDIA H200 product page</a> and <a href="https://www.anandtech.com/show/21136/nvidia-at-sc23-h200-accelerator-with-hbm3e-and-jupiter-supercomputer-for-2024">AnandTech</a>: 141 GB HBM3e, 4.8 TB/s, 700 W, 80B transistors, 814 mm².</li>
+    <li><a href="https://heise.de/-11185112">heise</a>, <a href="https://www.cnx-software.com/2026/02/22/taalas-hc1-hardwired-llama-3-1-8b-ai-accelerator-delivers-up-to-17000-tokens-s/">CNX Software</a>, <a href="https://levelup.gitconnected.com/hardwiring-ai-models-into-silicon-llms-as-a-chip-489364ad680e">Level Up Coding</a>, <a href="https://kaitchup.substack.com/p/taalas-hc1-absurdly-fast-per-user">The Kaitchup</a>: HC1 speed, die, process, power and quantization.</li>
+    <li><a href="https://futurumgroup.com/insights/amd-acquires-taalas-to-advance-ai-workload-optimization">Futurum</a>, <a href="https://www.techpowerup.com/354943/amd-completes-acquisition-of-taalas-to-advance-ai-inference-innovation">TechPowerUp</a>, <a href="https://siliconangle.com/?p=808891">SiliconANGLE</a>, <a href="https://www.jonpeddie.com/news/amd-buys-taalas-and-a-very-different-idea-about-ai-inference/">Jon Peddie Research</a>: deal dates, funding and AMD's plans.</li>
+  </ul>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const fig=$('#fig'),stage=$('#stage'),cv=$('#cv'),ov=$('#ov');
+
+/* ---------- scorecard ---------- */
+const rows=[
+ {k:'Tokens/s per user, Llama 3.1 8B',g:230,t:17000,gf:'~230',tf:'~17,000',n:'Taalas launch figures; its public demo ran 15,000–16,000'},
+ {k:'Transistors',g:80,t:53,gf:'80 billion',tf:'53 billion'},
+ {k:'Die area',g:814,t:815,gf:'814 mm²',tf:'815 mm²'},
+ {k:'Power',g:700,t:250,gf:'Up to 700 W',tf:'~200–250 W',n:'HC1 power as reported, not an official spec'},
+ {k:'Process',gf:'TSMC 4N',tf:'TSMC N6 (older, cheaper node)'},
+ {k:'Where the weights live',gf:'141 GB HBM3e beside the die, 4.8 TB/s',tf:'Mask ROM on the die, beside the math'},
+ {k:'Models it runs',gf:'Any that fit in memory',tf:'Llama 3.1 8B, plus LoRA fine-tunes'},
+ {k:'New model',gf:'Load new weights in software',tf:'New chip, ~2 months'},
+ {k:'Precision',gf:'FP8 / BF16',tf:'3–6 bit, with a visible quality cost'}
+];
+const cell=(r,s)=>{const v=r[s],f=r[s+'f'];if(v==null)return `<div class="v ${s}">${f}</div>`;
+ const m=Math.max(r.g,r.t);return `<div class="v ${s}">${f}<div class="track"><div class="fill" style="width:${(v/m*100).toFixed(2)}%"></div></div></div>`};
+$('#rows').innerHTML=`<div class="row head"><div class="k"></div><div class="g">NVIDIA H200</div><div class="t">Taalas HC1</div></div>`+
+ rows.map(r=>`<div class="row"><div class="k">${r.k}${r.n?`<span class="note">${r.n}</span>`:''}</div>${cell(r,'g')}${cell(r,'t')}</div>`).join('');
+
+/* ---------- 3D ---------- */
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,16/9,1,2000);
+S.add(new THREE.HemisphereLight(0xffffff,0x7d838c,.9));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(-50,110,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-100,right:100,top:70,bottom:-70,near:10,far:300});sun.shadow.bias=-.0005;S.add(sun);
+const fl=new THREE.DirectionalLight(0xffffff,.28);fl.position.set(70,40,-50);S.add(fl);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(500,400),new THREE.ShadowMaterial({opacity:.13}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const mat=(c,r=.6,m=.1)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:r,metalness:m});
+function box(w,h,d,m,x,y,z,top){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),top?[m,m,top,m,m,m]:m);b.position.set(x,y+h/2,z);b.castShadow=b.receiveShadow=true;S.add(b);return b}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
+function caps(list){const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,.55,.6),mat(0xb08657,.5,.3),list.length),o=new THREE.Object3D();
+ list.forEach((p,i)=>{o.position.set(p[0],p[1]+.27,p[2]);o.rotation.y=p[3]||0;o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;S.add(m)}
+
+/* GPU: H200 package */
+const m0=S.children.length;
+const GX=-37,SUB=1.6;
+box(78,SUB,56,mat(0x1f3a2c,.75,.05),GX,0,0);
+box(60,.7,38,mat(0xa9b0b8,.35,.45),GX,SUB,0);
+const IP=SUB+.7,DW=29,DD=28.1;
+const gpuTop=tex(1024,1024,(g,w,h)=>{
+ g.fillStyle='#152030';g.fillRect(0,0,w,h);
+ for(const x of[18,w-62]){g.fillStyle='#4d6884';g.fillRect(x,30,44,h-60);g.fillStyle='#6f8aa6';for(let y=36;y<h-36;y+=9)g.fillRect(x+4,y,36,3)}
+ g.fillStyle='#2c4462';g.fillRect(w/2-48,28,96,h-56);g.fillStyle='#3d5a7c';for(let y=34;y<h-34;y+=14)for(let x=w/2-42;x<w/2+42;x+=14)g.fillRect(x,y,10,10);
+ for(const x0 of[74,w/2+56]){const cw=(w/2-56-74)/6,ch=(h-64)/11;
+  for(let c=0;c<6;c++)for(let r=0;r<11;r++){const x=x0+c*cw,y=32+r*ch;g.fillStyle='#1f4a77';g.fillRect(x+2,y+2,cw-4,ch-4);
+   g.fillStyle='#4f92d4';for(let i=0;i<2;i++)for(let j=0;j<2;j++)g.fillRect(x+7+i*(cw-14)/2,y+7+j*(ch*.55-10)/2,(cw-14)/2-4,(ch*.55-10)/2-4);
+   g.fillStyle='#2f679e';for(let k=0;k<5;k++)g.fillRect(x+7,y+ch*.6+k*(ch*.35/5),cw-14,ch*.35/5-2)}}
+});
+const dieSide=mat(0x2b3038,.4,.3);
+box(DW,.8,DD,dieSide,GX,IP,0,new THREE.MeshStandardMaterial({map:gpuTop,roughness:.35,metalness:.25}));
+const GT=IP+.8;
+const hbm=[];const L1=mat(0x7f8996,.45,.35),L2=mat(0xc3c9d0,.4,.35),HB=mat(0x50585f,.5,.3);
+for(const sx of[-1,1])for(const z of[-12.4,0,12.4]){const x=GX+sx*22;box(11,.55,11,HB,x,IP,z);for(let k=0;k<8;k++)box(11,.7,11,k%2?L1:L2,x,IP+.55+k*.7,z);hbm.push([x,IP+.55+8*.7,z])}
+const HT=IP+.55+8*.7;
+{const L=[];for(let x=-34;x<=34;x+=3.4){L.push([GX+x,SUB,-25.5]);L.push([GX+x,SUB,25.5])}for(let z=-21;z<=21;z+=3.5){L.push([GX-36.5,SUB,z,Math.PI/2]);L.push([GX+36.5,SUB,z,Math.PI/2])}caps(L)}
+
+const m1=S.children.length;
+/* Taalas HC1 */
+const TX=39,TW=28.6,TD=28.5;
+box(46,SUB,46,mat(0x1f3a2c,.75,.05),TX,0,0);
+const blocks=[];
+const hcTop=tex(1024,1024,(g,w,h)=>{
+ g.fillStyle='#170f11';g.fillRect(0,0,w,h);
+ g.fillStyle='#6b5a46';for(let i=14;i<w-14;i+=22){g.fillRect(i,8,12,12);g.fillRect(i,h-20,12,12);g.fillRect(8,i,12,12);g.fillRect(w-20,i,12,12)}
+ const x0=36,x1=w-36,y0=36,y1=h*.8,cols=8,rws=4,gp=10,bw=(x1-x0-gp*(cols-1))/cols,bh=(y1-y0-gp*(rws-1))/rws;
+ const cu=['#c88a4c','#9b6234','#e2ad70','#7a4a28'];let n=0;
+ for(let r=0;r<rws;r++)for(let k=0;k<cols;k++){const c=r%2?cols-1-k:k,x=x0+c*(bw+gp),y=y0+r*(bh+gp);n++;
+  g.fillStyle='#24171a';g.fillRect(x,y,bw,bh);
+  for(let yy=y+24;yy<y+bh-6;yy+=4)for(let xx=x+5;xx<x+bw*.76;){const l=2+rnd()*9;if(rnd()>.42){g.fillStyle=cu[(rnd()*4)|0];g.fillRect(xx,yy,Math.min(l,x+bw*.76-xx),2.4)}xx+=l+1.5}
+  g.fillStyle='#7e1820';g.fillRect(x+bw*.8,y+6,bw*.17,bh-12);g.fillStyle='#d8323d';for(let yy=y+12;yy<y+bh-14;yy+=11)g.fillRect(x+bw*.83,yy,bw*.11,6);
+  g.fillStyle='#f1d2bd';g.font='600 17px Literata,Georgia,serif';g.fillText('L'+n,x+6,y+19);
+  blocks.push([(x+bw*.45)/w,(y+bh*.55)/h])}
+ g.strokeStyle='rgba(255,180,170,.28)';g.lineWidth=3;g.beginPath();blocks.forEach((b,i)=>g[i?'lineTo':'moveTo'](b[0]*w,b[1]*h));g.stroke();
+ const sy=h*.835,sh=h*.115;g.fillStyle='#3a4552';g.fillRect(x0,sy,x1-x0,sh);g.fillStyle='#55657a';for(let yy=sy+6;yy<sy+sh-4;yy+=9)for(let xx=x0+6;xx<x1-6;xx+=9)g.fillRect(xx,yy,6,6);
+ g.fillStyle='#eef2f6';g.font='700 26px Literata,Georgia,serif';g.fillText('SRAM',x0+14,sy+sh/2+9);
+});
+box(TW,.8,TD,dieSide,TX,SUB,0,new THREE.MeshStandardMaterial({map:hcTop,roughness:.35,metalness:.25}));
+const TT=SUB+.8;
+{const L=[];for(let x=-19;x<=19;x+=3.4){L.push([TX+x,SUB,-20.5]);L.push([TX+x,SUB,20.5])}for(let z=-15;z<=15;z+=3.5){L.push([TX-20.5,SUB,z,Math.PI/2]);L.push([TX+20.5,SUB,z,Math.PI/2])}caps(L)}
+const m2=S.children.length,GO=S.children.slice(m0,m1),TO=S.children.slice(m1,m2);
+const path=blocks.map(b=>new THREE.Vector3(TX-TW/2+b[0]*TW,TT+.45,-TD/2+b[1]*TD));
+
+/* particles */
+const sph=new THREE.SphereGeometry(1,14,10),o3=new THREE.Object3D();
+const NG=84,gp=new THREE.InstancedMesh(sph,new THREE.MeshBasicMaterial({color:lin(0x1d7fe6)}),NG);S.add(gp);
+const gpk=[...Array(NG)].map((_,i)=>{const s=hbm[i%6],sx=Math.sign(s[0]-GX);
+ const a=new THREE.Vector3(s[0]+(rnd()-.5)*5,s[1]+.5,s[2]+(rnd()-.5)*5),
+  b=new THREE.Vector3(GX+sx*(DW/2+1.5),GT+5+rnd()*2,s[2]*.6+(rnd()-.5)*6),
+  c=new THREE.Vector3(GX+(rnd()-.5)*(DW-4),GT+.5,(rnd()-.5)*(DD-4));
+ return{a,b,c,ph:(i*.6180339887)%1}});
+const TK=4,TR=7,tp=new THREE.InstancedMesh(sph,new THREE.MeshBasicMaterial({color:lin(0xe3202e)}),TK*TR);S.add(tp);
+const seg=path.length-1,v=new THREE.Vector3();
+function onPath(u){const f=Math.min(Math.max(u,0),1)*seg,i=Math.min(f|0,seg-1);return v.copy(path[i]).lerp(path[i+1],f-i)}
+const PER=8;let gV=0,tV=0;
+function particles(T){
+ for(let i=0;i<NG;i++){const p=gpk[i],u=((T/2)+p.ph)%1,q=1-u,s=gV*.55*Math.sin(Math.PI*u)**.5;
+  o3.position.set(q*q*p.a.x+2*q*u*p.b.x+u*u*p.c.x,q*q*p.a.y+2*q*u*p.b.y+u*u*p.c.y,q*q*p.a.z+2*q*u*p.b.z+u*u*p.c.z);o3.scale.setScalar(s);o3.updateMatrix();gp.setMatrixAt(i,o3.matrix)}
+ gp.instanceMatrix.needsUpdate=true;
+ for(let k=0;k<TK;k++)for(let j=0;j<TR;j++){const u=((T/4)+k/TK)%1-j*.0045,f=Math.min(1,Math.min(u,1-u)*25);
+  o3.position.copy(onPath(u));o3.scale.setScalar(u<0?0:tV*(.62-j*.075)*Math.max(f,0));o3.updateMatrix();tp.setMatrixAt(k*TR+j,o3.matrix)}
+ tp.instanceMatrix.needsUpdate=true}
+
+
+/* highlight overlays */
+const ovm=c=>new THREE.MeshBasicMaterial({color:lin(c),transparent:true,opacity:0,depthWrite:false});
+const HM={hbm:ovm(0x1d7fe6),pipe:ovm(0x1d7fe6),rom:ovm(0xff2a38),sram:ovm(0xff2a38)},HA={hbm:0,pipe:0,rom:0,sram:0};
+const addM=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.renderOrder=5;S.add(o);return o};
+for(const s of hbm){const h=HT-IP+.5;addM(new THREE.BoxGeometry(12,h,12),HM.hbm,s[0],IP+h/2-.1,s[2])}
+for(const sx of[-1,1])addM(new THREE.BoxGeometry(4.6,3.2,37),HM.pipe,GX+sx*15.5,IP+.8,0);
+const plane=(x0,x1,z0,z1,m)=>{const p=addM(new THREE.PlaneGeometry(x1-x0,z1-z0),m,(x0+x1)/2,TT+.08,(z0+z1)/2);p.rotation.x=-Math.PI/2};
+const wx=f=>TX-TW/2+f*TW,wz=f=>-TD/2+f*TD;
+plane(wx(36/1024),wx(988/1024),wz(36/1024),wz(.8),HM.rom);
+plane(wx(36/1024),wx(988/1024),wz(.835),wz(.95),HM.sram);
+
+/* steps */
+const steps=[
+ {v:'both',g:0,t:0,h:['hbm','rom'],ti:'Same model, two homes',
+  d:'Both chips run Llama 3.1 8B, an AI model made of 32 layers that hold 8 billion numbers called weights, about 16 GB in all. The H200 keeps those weights in six HBM memory stacks beside its processor. The HC1 has no memory stacks: its weights are etched into the chip itself.',
+  x:'<b>The job on both chips</b>Produce the next token (roughly a word), then do it again. Each token needs every one of the 8 billion weights.',
+  lb:[['hbmT','g','Weights live here: 6 HBM3e stacks',-40,-150],['rom','t','Weights etched into the chip',60,-165]]},
+ {v:'gpu',g:1,t:0,h:['hbm'],ti:'GPU, part 1: fetch the weights',
+  d:'To produce one token, the H200 reads the model’s weights out of HBM, across a silicon interposer, and into its 132 compute units, which do the math. For the next token, it makes the whole trip again.',
+  lb:[['hbmT','g','1. Read weights out of memory',-60,-170],['die','g','2. Multiply in the compute units',150,-175]]},
+ {v:'gpu',g:1,t:0,h:['pipe'],ti:'GPU, part 2: memory sets the speed',
+  d:'The compute units can do the math far faster than memory can feed them, so the trip from memory decides how fast one user gets answers. GPUs make up for it by reading the weights once and using them for many users at the same time.',
+  x:'<b>Back-of-envelope, one user</b><div class="eq"><span>16 GB</span><span>of weights per token, at 16-bit</span><span>÷ 4.8 TB/s</span><span>H200 memory bandwidth</span><span class="hi">= 3.3 ms</span><span class="hi">per token: a ceiling of ~300 tokens/s</span></div>Nvidia’s measured figure: about 230.',
+  lb:[['pipe','g','Every token squeezes through here: 4.8 TB/s',-170,250]]},
+ {v:'hc',g:0,t:1,h:['rom'],ti:'Taalas, part 1: the token moves, the weights stay',
+  d:'On the HC1 each of the 32 layers is its own block of the chip, with its weights wired in beside the circuits that use them. A token enters layer 1 and hops from block to block to layer 32. Nothing is fetched, so several tokens can be in flight at once.',
+  lb:[['l1','t','Layer 1: the token enters',-250,-40],['l32','t','Layer 32: the next token comes out',-230,170]]},
+ {v:'hc',g:0,t:1,h:['sram'],ti:'Taalas, part 2: the only part that can change',
+  d:'A strip of rewritable SRAM holds what changes from chat to chat: the conversation so far and small LoRA adapters that fine-tune the model’s behavior. The model itself never changes. A new model means a new chip, about two months of work by Taalas’s estimate.',
+  lb:[['sram','t','SRAM: the conversation so far, LoRA adapters',170,120],['rom','t','ROM: the weights, fixed for life',190,-170]]},
+ {v:'both',g:1,t:1,h:[],ti:'The result',
+  d:'For one user, the HC1 runs Llama 3.1 8B about 74 times faster than an H200, by Taalas’s figures, on an older, cheaper chip process at roughly a third of the power. The price is flexibility: one model for the life of the chip, squeezed to 3–6-bit precision with some loss of quality.',
+  x:'<b>Tokens per second, one user</b><div class="race"><div>NVIDIA H200 · ~230<i style="width:1.35%;background:var(--blue)"></i></div><div>Taalas HC1 · ~17,000<i style="width:100%;background:var(--red)"></i></div></div>',
+  lb:[]}
+];
+
+const AN={hbmT:[GX-22,HT,12.4],die:[GX+7,GT,3],pipe:[GX-15.5,IP+1.4,2],rom:[TX+6,TT,-6],l1:path[0].toArray(),l32:path[31].toArray(),sram:[TX+3,TT,wz(.89)]};
+for(const k in AN)AN[k]=new THREE.Vector3(...AN[k]);
+const VIEW={both:{p:[-5,0,4],n:152,e:.66,o:.1},gpu:{p:[GX,0,3],n:118,e:.72,o:.08},hc:{p:[TX,0,3],n:80,e:.78,o:.08}};
+
+/* camera + state */
+let cur=0,narrow=false,uAz=0,uEl=0,T=0,run=true,manual=false,last=performance.now();
+const cv0={p:new THREE.Vector3(...VIEW.both.p),n:166,e:.66,o:.02},cvT={...cv0,p:cv0.p.clone()};
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;narrow=w<760;fig.classList.toggle('narrow',narrow);
+ const w2=stage.clientWidth,h2=stage.clientHeight;R.setSize(w2,h2,false);cam.aspect=w2/h2;cam.updateProjectionMatrix();ov.setAttribute('viewBox',`0 0 ${w2} ${h2}`)}
+const ro=new ResizeObserver(()=>{fit();draw(T,0)});ro.observe(stage);
+
+const NS='http://www.w3.org/2000/svg',fls=$('#fls');let FL=[];
+function setStep(i,now){cur=(i+steps.length)%steps.length;const s=steps[cur],V=VIEW[s.v];
+ Object.assign(cvT,{n:V.n,e:V.e,o:V.o});cvT.p.set(...V.p);if(now){Object.assign(cv0,{n:V.n,e:V.e,o:V.o});cv0.p.set(...V.p)}
+ stage.dataset.v=s.v;for(const o of GO)o.visible=s.v!='hc';for(const o of TO)o.visible=s.v!='gpu';gp.visible=s.v!='hc';tp.visible=s.v!='gpu';$('#sn').textContent=`Step ${cur+1} of ${steps.length}`;$('#st').textContent=s.ti;$('#sd').textContent=s.d;
+ $('#sx').innerHTML=s.x||'';$('#band').classList.toggle('solo',!s.x);
+ ov.innerHTML='';fls.innerHTML='';FL=s.lb.map(([a,c,txt,dx,dy])=>{const l=document.createElementNS(NS,'line'),d=document.createElementNS(NS,'circle');
+  l.setAttribute('class',c);l.setAttribute('stroke-width','1.5');d.setAttribute('class',c);d.setAttribute('r','4');ov.append(l,d);
+  const b=document.createElement('div');b.className='fl '+c;b.textContent=txt;fls.append(b);return{a:AN[a],dx,dy,l,d,b}});
+ for(const k in HA)if(now)HA[k]=s.h.includes(k)?1:0;if(now){gV=s.g;tV=s.t}
+ document.querySelectorAll('#dots button').forEach((b,j)=>j==cur?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ if(!run)draw(T,0)}
+
+const P=new THREE.Vector3(),TTL=[[$('.ttl.g'),GX,39,28,HT],[$('.ttl.t'),TX,23,23,SUB+1]].map(([el,cx,hx,hz,y])=>[el,[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>new THREE.Vector3(cx+a*hx,y,b*hz)),new THREE.Vector3(cx,y,0)]);
+function labels(){const w=stage.clientWidth,h=stage.clientHeight,k=w/1200;
+ const TR=[];
+ for(const[el,cs,c]of TTL){if(!el.offsetWidth)continue;let top=1e9;for(const v of cs){P.copy(v).project(cam);top=Math.min(top,(1-P.y)/2*h)}
+  P.copy(c).project(cam);const hw=el.offsetWidth/2,eh=el.offsetHeight,x=Math.min(w-hw-6,Math.max(hw+6,(P.x+1)/2*w)),y=Math.max(eh+6,top-10);
+  el.style.left=x+'px';el.style.top=y+'px';TR.push([x-hw-8,y-eh-6,x+hw+8,y+6])}
+ for(const f of FL){P.copy(f.a).project(cam);const x=(P.x+1)/2*w,y=(1-P.y)/2*h;
+  const bw=f.b.offsetWidth/2+6,bh=f.b.offsetHeight/2+6;
+  let bx=Math.min(w-bw,Math.max(bw,x+f.dx*k)),by=Math.min(h-bh,Math.max(bh+(narrow?70:0),y+f.dy*k));
+  for(const r of TR)if(bx+bw>r[0]&&bx-bw<r[2]&&by+bh>r[1]&&by-bh<r[3]){
+   const up=r[1]-bh,dn=r[3]+bh;by=(up>bh&&Math.abs(up-by)<=Math.abs(dn-by))||dn>h-bh?up:dn;
+   if(by<bh){by=bh;bx=(bx<(r[0]+r[2])/2)?Math.max(bw,r[0]-bw):Math.min(w-bw,r[2]+bw)}}
+  f.b.style.left=bx+'px';f.b.style.top=by+'px';
+  f.l.setAttribute('x1',x);f.l.setAttribute('y1',y);f.l.setAttribute('x2',bx);f.l.setAttribute('y2',by);f.d.setAttribute('cx',x);f.d.setAttribute('cy',y)}}
+
+function draw(t,dt){const s=steps[cur],a=dt?1-Math.exp(-dt*3.2):0;
+ if(a){cv0.p.lerp(cvT.p,a);cv0.n+=(cvT.n-cv0.n)*a;cv0.e+=(cvT.e-cv0.e)*a;cv0.o+=(cvT.o-cv0.o)*a;
+  for(const k in HA)HA[k]+=((s.h.includes(k)?1:0)-HA[k])*a;gV+=(s.g-gV)*a;tV+=(s.t-tV)*a}
+ const pulse=.16+.13*(.5+.5*Math.sin(2*Math.PI*t/1.6));for(const k in HM)HM[k].opacity=HA[k]*pulse;
+ const hh=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect),dist=(cv0.n/2)/Math.tan(hh)*(narrow?1.04:1);
+ const az=uAz+.12*Math.sin(2*Math.PI*t/PER),el=Math.min(1.35,Math.max(.25,cv0.e+uEl)),g=cv0.p;
+ cam.position.set(g.x+dist*Math.sin(az)*Math.cos(el),g.y+dist*Math.sin(el),g.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(g);
+ const W=stage.clientWidth,H=stage.clientHeight;cam.setViewOffset(W,H,0,-H*(cv0.o+(narrow?.04:0)),W,H);
+ particles(t);R.render(S,cam);labels()}
+
+/* controls */
+$('#dots').innerHTML=steps.map((s,i)=>`<button type="button" aria-label="Step ${i+1}: ${s.ti}">${i+1}</button>`).join(' ');
+document.querySelectorAll('#dots button').forEach((b,i)=>b.onclick=()=>setStep(i));
+$('#prev').onclick=()=>setStep(cur-1);$('#next').onclick=()=>setStep(cur+1);
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key=='ArrowRight')setStep(cur+1);if(e.key=='ArrowLeft')setStep(cur-1)});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;run=!still;
+const play=$('#play');play.textContent=run?'Pause motion':'Play motion';
+play.onclick=()=>{run=!run;play.textContent=run?'Pause motion':'Play motion';last=performance.now()};
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;uAz=Math.max(-.5,Math.min(.5,uAz-(e.clientX-drag[0])*.006));uEl+=(e.clientY-drag[1])*.004;drag=[e.clientX,e.clientY];if(!run)draw(T,0)});
+stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
+function loop(n){if(manual)return;const dt=Math.min(.1,(n-last)/1000);last=n;if(run)T+=dt;draw(T,still?1:dt);requestAnimationFrame(loop)}
+fit();setStep(0,true);if(still)T=1.3;requestAnimationFrame(loop);
+window.__step=i=>{manual=true;setStep(i,true);fit();draw(T,0)};
+window.__frame=t=>{manual=true;T=t;fit();draw(t,0)};
+}
+</script>
+</body>
+</html>
